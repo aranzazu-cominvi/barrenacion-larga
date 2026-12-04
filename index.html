@@ -32,8 +32,8 @@ input,select,textarea{font-size:16px}
 
 /* ---------- Estructura ---------- */
 .app{max-width:1380px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top,0px)) clamp(12px,3vw,32px) 48px;
-  display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:0 20px;
-  grid-template-areas:"top top" "dash dash" "tabs tabs" "zbar zbar" "av reg" "log log" "hist hist";align-items:start}
+  display:grid;grid-template-columns:minmax(0,1fr);gap:0 20px;
+  grid-template-areas:"top" "dash" "tabs" "zbar" "av" "log" "hist";align-items:start}
 .top{grid-area:top;display:flex;align-items:center;justify-content:space-between;gap:10px 20px;margin:-4px 0 16px;padding-bottom:14px;border-bottom:3px solid var(--brand);min-width:0}
 .brandbox{display:flex;align-items:center;gap:18px;min-width:0}
 .logo{display:block;height:52px;width:auto;flex-shrink:0}
@@ -183,6 +183,31 @@ h2{font-family:var(--cond);font-weight:600;font-size:1.4rem;margin:0 0 10px;line
 .legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:8px;font-size:.86rem;color:var(--muted)}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
 .today{margin:4px 0 18px;font-size:.92rem}
+.sumbox{margin-top:16px}
+.phead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pclose,.fab{display:none}
+@media (min-width:1024px){
+  .app.regopen{grid-template-columns:minmax(0,1fr) clamp(330px,28vw,390px);grid-template-areas:"top top" "dash dash" "tabs tabs" "zbar zbar" "av reg" "log log" "hist hist"}
+  .v-reg{display:none;grid-area:reg;position:sticky;top:16px;max-height:calc(100vh - 32px);overflow-y:auto;border-radius:12px;box-shadow:0 6px 20px rgba(16,22,20,.12);overscroll-behavior:contain;z-index:1}
+  .app.regopen .v-reg{display:block}
+  .app.regopen .grid{min-width:0}
+  .app.regopen .row.head{font-size:.7rem}
+  .app.regopen .row{grid-template-columns:78px 58px 46px 40px minmax(0,1fr) 68px 66px;gap:0 6px}
+  .app.regopen .sec{white-space:nowrap}
+  .app.regopen .holes{display:flex;flex-wrap:wrap;height:auto;gap:2px}
+  .app.regopen .holes .hole{width:24px;height:26px;flex:none}
+  .v-reg .panel{border-radius:12px;border:0;border-top:4px solid var(--brand)}
+  .pclose{display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:50%;background:var(--sunk);color:var(--ink);font-size:1.4rem;line-height:1;cursor:pointer;margin:-4px -4px 0 0}
+  .pclose:hover{background:var(--line)}
+  .fab{display:flex;align-items:center;gap:8px;position:fixed;right:24px;bottom:24px;z-index:41;border:0;border-radius:999px;background:var(--brand-d);color:#fff;font-family:var(--cond);font-weight:600;font-size:1.1rem;padding:14px 22px 14px 18px;box-shadow:0 8px 24px rgba(16,22,20,.3);cursor:pointer;transition:transform .15s}
+  .fab:hover{transform:translateY(-2px)}
+  .fab svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round;transition:transform .2s}
+  .fab[aria-expanded="true"] svg{transform:rotate(45deg)}
+  .v-reg .gowrap{position:sticky;bottom:-16px;background:var(--surface);margin:0 -16px -16px;padding:10px 16px 16px;box-shadow:0 -8px 12px -8px rgba(16,22,20,.15);z-index:2}
+  .fabn{min-width:24px;height:24px;padding:0 7px;border-radius:12px;background:#fff;color:var(--brand-d);font-size:.9rem;display:grid;place-items:center}
+  .app.regopen .v-log{padding-bottom:0}
+  .app{padding-bottom:110px}
+}
 .today b{font-weight:600}
 
 /* Tabla de secciones (escritorio) */
@@ -250,6 +275,8 @@ legend{font-weight:600;font-size:.86rem;padding:0;margin-bottom:6px}
 .go{width:100%;border:0;border-radius:8px;background:var(--brand-d);color:#fff;font-family:var(--cond);font-weight:600;font-size:1.2rem;padding:13px;cursor:pointer}
 .go:disabled{opacity:.45;cursor:not-allowed}
 .ro{font-size:.88rem;color:var(--muted);margin:10px 0 0}
+.lock{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff4e5;border:1px solid #f0c890;border-radius:8px;padding:10px 12px;margin:0 0 14px;font-size:.9rem;color:#7a4b00}
+.lock button{flex:none;border:0;border-radius:6px;background:var(--brand-d);color:#fff;font-weight:600;padding:7px 14px;cursor:pointer}
 
 /* Bitácora */
 .log{margin-top:24px;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:16px}
@@ -427,7 +454,7 @@ dialog::backdrop{background:rgba(16,22,20,.5)}
   <section class="v-dash" aria-label="Tablero general">
     <div class="dash fold" id="foldDash">
       <div class="loghead">
-        <button type="button" class="foldbtn" aria-expanded="true" aria-controls="dashBody"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><h2>Tablero general</h2><span class="dsub" id="dashSub"></span></button>
+        <button type="button" class="foldbtn" aria-expanded="false" aria-controls="dashBody"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><h2>Tablero general</h2><span class="dsub" id="dashSub"></span></button>
       </div>
       <div class="foldbody" id="dashBody"></div>
     </div>
@@ -437,6 +464,13 @@ dialog::backdrop{background:rgba(16,22,20,.5)}
   <div class="zbar" id="zbar" hidden></div>
 
   <section class="view v-av" aria-label="Avance">
+    <div class="board">
+      <div class="bhead"><h2>Estado por sección</h2><div class="bbtns"><button type="button" class="rptbtn" id="rptBtn">Reporte PDF</button><button type="button" class="closez" id="closeBtn" hidden>Eliminar proyecto</button></div></div>
+      <div class="scroll"><div class="grid" id="grid"></div></div>
+      <div class="slist" id="slist"></div>
+      <p class="est" id="estNote" hidden></p>
+    </div>
+    <div class="sumbox">
     <div class="kpis">
       <div class="kpi k-mb"><span class="lab">Metros barrenados</span><strong id="kMB">—</strong></div>
       <div class="kpi k-mp"><span class="lab">Metros por barrenar</span><strong id="kMP">—</strong></div>
@@ -453,20 +487,16 @@ dialog::backdrop{background:rgba(16,22,20,.5)}
         <span><i style="background:var(--tumb)"></i>Tumbado</span>
       </div>
     </div>
-    <p class="today" id="today"></p>
-    <div class="board">
-      <div class="bhead"><h2>Estado por sección</h2><div class="bbtns"><button type="button" class="rptbtn" id="rptBtn">Reporte PDF</button><button type="button" class="closez" id="closeBtn" hidden>Eliminar proyecto</button></div></div>
-      <div class="scroll"><div class="grid" id="grid"></div></div>
-      <div class="slist" id="slist"></div>
-      <p class="est" id="estNote" hidden></p>
+    <p class="today" id="today" hidden></p>
     </div>
   </section>
 
-  <section class="view v-reg" aria-label="Registrar avance">
+  <section class="view v-reg" id="regSec" aria-label="Registrar avance">
     <div class="panel">
-      <h2>Registrar avance</h2>
+      <div class="phead"><h2>Registrar avance</h2><button type="button" class="pclose" id="regClose" aria-label="Cerrar registro">&times;</button></div>
+      <div class="lock" id="lockMsg" hidden><span>Para registrar avance entra con la clave de editor.</span><button type="button" id="lockBtn">Entrar</button></div>
       <form id="frm" novalidate>
-        <div class="regby"><span>Registra <b id="regName">—</b></span><button type="button" id="regChange">Cambiar</button></div>
+        <div class="regby" hidden><span>Registra <b id="regName">—</b></span><button type="button" id="regChange">Cambiar</button></div>
         <div class="two">
           <label>Fecha<input type="date" id="fFecha"></label>
           <label>Turno<select id="fTurno">
@@ -503,7 +533,7 @@ dialog::backdrop{background:rgba(16,22,20,.5)}
   <section class="view v-log" aria-label="Bitácora">
     <div class="log fold" id="foldLog">
       <div class="loghead">
-        <button type="button" class="foldbtn" aria-expanded="true" aria-controls="logBody"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><h2>Bitácora</h2><span class="fcount" id="logCount"></span></button>
+        <button type="button" class="foldbtn" aria-expanded="false" aria-controls="logBody"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><h2>Bitácora</h2><span class="fcount" id="logCount"></span></button>
         <div class="filt"><label for="logDate">Fecha</label><input type="date" id="logDate"><button type="button" id="logAll">Ver todo</button></div>
       </div>
       <div class="foldbody" id="logBody"><ol id="logList"></ol></div>
@@ -513,7 +543,7 @@ dialog::backdrop{background:rgba(16,22,20,.5)}
   <section class="view v-hist" aria-label="Historial">
     <div class="hist fold" id="foldHist">
       <div class="loghead">
-        <button type="button" class="foldbtn" aria-expanded="true" aria-controls="histWrap"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><h2>Historial</h2><span class="fcount" id="histCount"></span></button>
+        <button type="button" class="foldbtn" aria-expanded="false" aria-controls="histWrap"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><h2>Historial</h2><span class="fcount" id="histCount"></span></button>
         <div class="filt"><label for="hMes">Mes</label><input type="month" id="hMes"><button type="button" id="hAll">Todos los meses</button></div>
       </div>
       <div class="foldbody" id="histWrap"><div id="histBody"></div></div>
@@ -521,6 +551,7 @@ dialog::backdrop{background:rgba(16,22,20,.5)}
   </section>
 </div>
 
+<button type="button" class="fab" id="regFab" aria-expanded="false" aria-controls="regSec"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Registrar avance</span><b class="fabn" id="fabN" hidden></b></button>
 <nav class="bnav" id="bnav" aria-label="Secciones de la app">
   <button type="button" data-v="reg" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Registrar</button>
   <button type="button" data-v="av"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Avance</button>
@@ -854,7 +885,9 @@ function renderForm(){
   } else if(!loaded){ pv.hidden=false; }
   $("eqWrap").hidden=p.act!=="B";
   if(isClosed(cur)){ pv.hidden=false; pv.className="preview err"; pv.textContent="Este proyecto está en el Historial ("+ZEST[zonas[cur.id].estatus].toLowerCase()+"). No admite registros."; }
-  $("go").disabled=busy||readOnly||!loaded||!p.changes||isClosed(cur);
+  $("lockMsg").hidden=manager;
+  { const n=$("fabN"); n.hidden=!sel.size; n.textContent=sel.size; }
+  $("go").disabled=!manager||busy||readOnly||!loaded||!p.changes||isClosed(cur);
   $("go").textContent=busy?"Guardando":(p.changes?"Registrar "+p.changes+(p.changes===1?" barreno":" barrenos"):"Registrar avance");
 }
 function curLogs(){ return logs.filter(e=>logStope(e)===cur.id); }
@@ -970,13 +1003,22 @@ if(mq.addEventListener) mq.addEventListener("change",renderAll);
 /* ---------- Selección ---------- */
 function toggleHole(s,n){ if(isClosed(cur)||(cur.by[s]&&cur.by[s].nb)) return; const k=key(s,n); sel.has(k)?sel.delete(k):sel.add(k); formSec=s; }
 function toggleSection(s){ if(isClosed(cur)||cur.by[s].nb) return; const d=cur.by[s], all=d.holes.every(o=>sel.has(key(s,o.n))); d.holes.forEach(o=>all?sel.delete(key(s,o.n)):sel.add(key(s,o.n))); formSec=s; }
+function regOpen(on){
+  if(mq.matches) return;
+  const a=$("app"); a.classList.toggle("regopen",on); $("regFab").setAttribute("aria-expanded",on?"true":"false");
+  $("regFab").hidden=on;
+  if(on){ const r=$("regSec").getBoundingClientRect(); if(r.top<0||r.top>window.innerHeight-120) $("app").querySelector(".v-av").scrollIntoView({behavior:"smooth",block:"start"}); }
+}
+$("regFab").addEventListener("click",()=>regOpen(!$("app").classList.contains("regopen")));
+$("regClose").addEventListener("click",()=>regOpen(false));
+document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&$("app").classList.contains("regopen")&&!document.querySelector("dialog[open]")) regOpen(false); });
 function refocus(q){ const el=document.querySelector(q); if(el) el.focus({preventScroll:true}); }
 $("grid").addEventListener("click",e=>{
   const b=e.target.closest("button"); if(!b) return; let q;
   if(b.dataset.sec){ toggleSection(b.dataset.sec); q='#grid .sec[data-sec="'+b.dataset.sec+'"]'; }
   else if(b.dataset.s){ toggleHole(b.dataset.s,+b.dataset.n); q='#grid .hole[data-s="'+b.dataset.s+'"][data-n="'+b.dataset.n+'"]'; }
   else return;
-  renderAll(); refocus(q);
+  renderAll(); refocus(q); if(sel.size) regOpen(true);
 });
 $("slist").addEventListener("click",e=>{ const b=e.target.closest(".srow"); if(!b||b.disabled) return; formSec=b.dataset.go; renderForm(); setView("reg"); });
 $("chips").addEventListener("click",e=>{ const b=e.target.closest(".hole"); if(!b) return; toggleHole(b.dataset.s,+b.dataset.n); renderAll(); refocus('#chips .hole[data-n="'+b.dataset.n+'"]'); });
@@ -1066,6 +1108,7 @@ function resetForm(){
 $("frm").addEventListener("submit",async e=>{
   e.preventDefault();
   if(busy||readOnly||isClosed(cur)) return;
+  if(!manager){ $("edBtn").click(); return; }
   if(!myName){ openGate(); return; }
   const S=cur, p=plan(), fecha=$("fFecha").value, com=$("fCom").value.trim();
   if(!fecha) return previewError("Indica la fecha del avance.");
@@ -1550,10 +1593,11 @@ $("rptBtn").addEventListener("click",async()=>{
 });
 
 /* ---------- Secciones plegables ---------- */
-function setFold(el,closed){ el.classList.toggle("closed",closed); el.querySelector(".foldbtn").setAttribute("aria-expanded",String(!closed)); lsSet("fold_"+el.id,closed?"1":"0"); }
+function setFold(el,closed){ el.classList.toggle("closed",closed); el.querySelector(".foldbtn").setAttribute("aria-expanded",String(!closed)); }
 ["foldDash","foldLog","foldHist"].forEach(id=>{
-  const el=$(id), v=lsGet("fold_"+id);
-  setFold(el,v===null?id!=="foldDash":v==="1");
+  const el=$(id);
+  try{ localStorage.removeItem("fold_"+id); }catch(_){}
+  setFold(el,true);
   el.addEventListener("click",e=>{
     if(mq.matches) return;
     const closed=el.classList.contains("closed");
@@ -1598,6 +1642,7 @@ function renderEditor(){
   const b=$("edBtn"); b.classList.toggle("on",manager); b.title=manager?"Modo editor activo":"Entrar como editor";
   $("edLbl").textContent=manager?"Editor":"Editor";
 }
+$("lockBtn").addEventListener("click",()=>$("edBtn").click());
 $("edBtn").addEventListener("click",()=>{
   $("ekErr").textContent=""; $("ekIn").value="";
   $("ekLogin").hidden=manager; $("ekTools").hidden=!manager; $("ekMig").textContent="";
