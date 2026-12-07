@@ -700,7 +700,7 @@ function rebuildStopes(list){
   if(SBY[cur.id]) cur=SBY[cur.id];
 }
 const LABEL={P:"falta por barrenar",B:"barrenado",T:"tumbado",U:"cargando",X:"no se barrena"};
-const ACT={B:"Barrenado",T:"Tumbado",P:"Corregido a por barrenar",I:"Carga inicial",F:"Proyecto finalizado",A:"Proyecto eliminado",R:"Proyecto restaurado",N:"Proyecto agregado"};
+const ACT={B:"Barrenado",T:"Tumbado",P:"Corregido a por barrenar",I:"Carga inicial",F:"Proyecto finalizado",A:"Proyecto eliminado",R:"Proyecto restaurado",N:"Proyecto agregado",U:"Proyecto actualizado"};
 const ZEST={finalizado:"Finalizado",archivado:"Eliminado"};
 const MESES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
 const TURNO={T1:"Turno 1",T2:"Turno 2"};
@@ -1379,6 +1379,7 @@ $("npRead").addEventListener("click",async()=>{
     const P=JSON.parse(await f.text());
     if(!P||!Array.isArray(P.secciones)||!P.secciones.length) throw 0;
     npRows=P.secciones.map(x=>({s:String(x.s||"").toUpperCase(),t:(x.t==null||x.t==="")?null:+x.t,total:x.m!=null?+x.m:null,
+      av:(x.avance==="B"||x.avance==="P")?x.avance:null,
       holes:(x.l||[]).map((l,i)=>({id:String((x.lab&&x.lab[i+1])||(i+1)),l:+l})).filter(b=>b.l>0)}));
     $("npProj").value=String(P.proj||"").slice(0,10); $("npName").value=String(P.name||"").slice(0,40); $("npCode").value=String(P.code||"").slice(0,40);
     $("npStep1").hidden=true; $("npStep2").hidden=false; npRender();
@@ -1405,6 +1406,21 @@ function npBuild(pages,fname){
 }
 function holesTxt(h){ return h.map(b=>b.id+" "+b.l.toFixed(2)).join(", "); }
 function parseHoles(txt){ return String(txt).split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean).map(x=>{ const m=x.match(/^(\S+)\s+([\d.,]+)$/); return m?{id:m[1],l:num(m[2])}:null; }).filter(b=>b&&b.l>0); }
+function npTarget(){
+  const code=($("npCode").value.trim()||$("npName").value.trim().replace(/\s+/g,"_"));
+  return STOPES.find(S=>S.nuevo&&S.code===code&&!isClosed(S))||null;
+}
+function npCompare(S){
+  const out={igual:[],nueva:[],cambia:[],quita:[]};
+  npRows.forEach(r=>{
+    const o=S.by[r.s];
+    if(!o){ out.nueva.push(r.s); r.cmp="nueva"; return; }
+    const same=o.holes.length===r.holes.length&&o.holes.every((h,i)=>String(h.label)===String(r.holes[i].id)&&Math.abs((+h.shown)-r.holes[i].l)<0.015);
+    r.cmp=same?"igual":"cambia"; (same?out.igual:out.cambia).push(r.s);
+  });
+  S.rows.forEach(o=>{ if(!npRows.some(r=>r.s===o.s)) out.quita.push(o.s); });
+  return out;
+}
 function npRender(){
   let h='<div class="nprow"><span>Sección</span><span>Barrenos</span><span>Suma m</span><span>Total hoja</span><span>Toneladas</span><span>Barrenos y longitud (m)</span><span></span></div>';
   let mT=0,tT=0,hT=0,bad=0;
@@ -1420,8 +1436,19 @@ function npRender(){
   const w=$("npWarn"), msgs=[];
   if(bad) msgs.push(bad+(bad===1?" sección no cuadra":" secciones no cuadran")+" (suma de barrenos contra el total de la hoja, en rojo). Corrige las longitudes antes de agregar.");
   const sinT=npRows.filter(r=>r.t==null).map(r=>r.s); if(sinT.length) msgs.push("Sin toneladas: "+sinT.join(", ")+". Se calcularán con el ton/m de la SECC2.");
+  const T=npTarget(); $("npSave").textContent=T?"Actualizar proyecto":"Agregar proyecto";
+  if(T){
+    const c=npCompare(T), mk=r=>r.s+(r.av==="B"?" (se marcan barrenados)":" (su avance vuelve a por barrenar)");
+    const ch=npRows.filter(r=>r.cmp==="cambia").map(mk);
+    msgs.unshift("Ya existe "+T.proj+" "+T.name+" activo: se ACTUALIZARÁ y se conserva el avance registrado."+
+      " Sin cambio (conservan su avance): "+(c.igual.join(", ")||"ninguna")+"."+
+      " Nuevas: "+(c.nueva.join(", ")||"ninguna")+"."+
+      (ch.length?" Cambian de diseño: "+ch.join(", ")+".":"")+
+      (c.quita.length?" Se quitan (su avance se pierde): "+c.quita.join(", ")+".":""));
+  }
   w.hidden=!msgs.length; w.className="npst"+(bad?" err":""); w.textContent=msgs.join(" ");
 }
+$("npCode").addEventListener("input",()=>{ if(!$("npStep2").hidden) npRender(); });
 $("npTable").addEventListener("change",e=>{
   const row=e.target.closest(".nprow[data-i]"); if(!row) return; const r=npRows[+row.dataset.i], f=e.target.dataset.f;
   if(f==="s") r.s=e.target.value.toUpperCase().replace(/\s+/g,"").slice(0,12);
@@ -1440,6 +1467,8 @@ $("npSave").addEventListener("click",async()=>{
   const bad=npRows.filter(r=>!r.holes.length||(r.total!=null&&Math.abs(r.holes.reduce((a,b)=>a+b.l,0)-r.total)>0.06));
   if(bad.length) return fail("Revisa "+bad.map(r=>r.s).join(", ")+": la suma de barrenos no cuadra con el total de la hoja.");
   const dup=npRows.map(r=>r.s).filter((s,i,a)=>a.indexOf(s)!==i); if(dup.length) return fail("Sección repetida: "+dup[0]+".");
+  const T=npTarget();
+  if(T) return npUpdate(T,proj,name,code,fail);
   if(STOPES.some(S=>S.code===code&&!isClosed(S))) return fail("Ya existe un proyecto activo con el código "+code+".");
   const secciones=npRows.map(r=>{ const lab={}; r.holes.forEach((b,i)=>{ lab[i+1]=b.id; });
     return {s:r.s,m:r2(r.total!=null?r.total:r.holes.reduce((a,b)=>a+b.l,0),2),t:r.t,l:r.holes.map(b=>r2(b.l,2)),lab}; });
@@ -1453,6 +1482,26 @@ $("npSave").addEventListener("click",async()=>{
   $("npSave").disabled=false;
 });
 let pendingOpen=null;
+async function npUpdate(T,proj,name,code,fail){
+  npCompare(T);
+  const secciones=npRows.map(r=>{ const lab={}; r.holes.forEach((b,i)=>{ lab[i+1]=b.id; });
+    return {s:r.s,m:r2(r.total!=null?r.total:r.holes.reduce((a,b)=>a+b.l,0),2),t:r.t,l:r.holes.map(b=>r2(b.l,2)),lab}; });
+  const now=Date.now(), ch=npRows.filter(r=>r.cmp==="cambia"), nu=npRows.filter(r=>r.cmp==="nueva");
+  $("npSave").disabled=true;
+  try{
+    try{ await retry(()=>db.doc("proyectos/"+T.id).update({proj,name,code,secciones,actualizado:now,actualizadoPor:myName||"",archivoAct:npFileName.slice(0,120)})); }
+    catch(e){ if(e&&e.code==="denied"){ $("npSave").disabled=false; return fail("Firebase no permite actualizar proyectos todavía. Publica las reglas nuevas (firestore.rules) en Firebase y vuelve a intentar."); } throw e; }
+    for(const r of ch){
+      const h={}; r.holes.forEach((b,i)=>{ h[i+1]=r.av==="B"?"B":"P"; });
+      await retry(()=>db.doc("estado/"+docId(T.id,r.s)).set({h,rebaje:T.id,actualizado:now}));
+    }
+    const txt="Actualizado desde "+npFileName.slice(0,80)+". Nuevas: "+(nu.map(r=>r.s).join(", ")||"ninguna")+"."+
+      (ch.length?" Cambian de diseño: "+ch.map(r=>r.s+(r.av==="B"?" (barrenada)":" (por barrenar)")).join(", ")+".":"");
+    await retry(()=>db.collection("bitacora").add({ts:now,rebaje:T.id,rebajeCodigo:code,fecha:opDate(),turno:"",supervisor:myName||"",uid:uid||null,actividad:"U",items:[],barrenos:secciones.reduce((a,s)=>a+s.l.length,0),metros:r2(secciones.reduce((a,s)=>a+s.m,0),2),ton:0,comentario:txt.slice(0,300)}));
+    closeDlg($("npDlg")); toast(name+" actualizado"); pendingOpen=T.id;
+  }catch(err){ fail(saveError(err)); }
+  $("npSave").disabled=false;
+}
 
 /* ---------- Reporte gerencial PDF ---------- */
 let dlFn=null;
